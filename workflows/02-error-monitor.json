@@ -1,0 +1,858 @@
+{
+  "name": "Log n8n workflow errors, mute repeats and send weekly Telegram digests",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "61915f02-a064-41e4-9f56-cc469ed385a4",
+      "name": "When any linked workflow fails",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "c932362e-e2bc-4674-befb-e974dde44bcb",
+      "name": "Test with sample error",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\"execution\": {\"id\": \"demo-231\", \"url\": \"https://n8n.example.com/workflow/demo/executions/demo-231\", \"error\": {\"message\": \"Request failed with status code 401 — check the Gmail credential\"}, \"lastNodeExecuted\": \"Send booking link in client language\", \"mode\": \"trigger\"}, \"workflow\": {\"id\": \"demo-workflow\", \"name\": \"Multilingual brief → approved pre-call summary\"}}"
+      },
+      "id": "89b317e7-32b4-485b-81e1-236c0a4124c2",
+      "name": "Sample error payload",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        220,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b0a3135e-922f-4162-8d48-0c9ee58925fc",
+              "name": "telegramChatId",
+              "type": "string",
+              "value": "YOUR_TELEGRAM_CHAT_ID"
+            },
+            {
+              "id": "e0b5fc4b-1de5-4028-83c1-9116fb8bd727",
+              "name": "dedupeMinutes",
+              "type": "number",
+              "value": 60
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9683e930-5dfb-47c5-8352-4f6ec32aac32",
+      "name": "Alert settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b89d0239-1eef-42c0-95c6-091d2e5b009e",
+              "name": "occurred_at",
+              "type": "string",
+              "value": "={{ $now.toISO() }}"
+            },
+            {
+              "id": "318586d7-d01a-4e01-90f5-faee26d78bd7",
+              "name": "workflow_id",
+              "type": "string",
+              "value": "={{ $json.workflow?.id ?? \"unknown\" }}"
+            },
+            {
+              "id": "b902e165-4f2e-4d43-ab9c-069dc91b28cb",
+              "name": "workflow_name",
+              "type": "string",
+              "value": "={{ $json.workflow?.name ?? \"Unknown workflow\" }}"
+            },
+            {
+              "id": "43224343-d7ef-44c1-a8c6-8bf69cfa7dab",
+              "name": "error_node",
+              "type": "string",
+              "value": "={{ $json.execution?.lastNodeExecuted ?? ($json.trigger ? \"Trigger\" : \"unknown\") }}"
+            },
+            {
+              "id": "cc220893-b673-41d8-ba90-2ea072b07777",
+              "name": "error_message",
+              "type": "string",
+              "value": "={{ ($json.execution?.error?.message ?? $json.trigger?.error?.message ?? \"Unknown error\").toString().slice(0, 500) }}"
+            },
+            {
+              "id": "a53bfbdc-f6c8-4653-bb07-83c1a11935f4",
+              "name": "execution_url",
+              "type": "string",
+              "value": "={{ $json.execution?.url ?? \"\" }}"
+            },
+            {
+              "id": "4b6939e3-02b5-4939-8b0d-7499a35759fc",
+              "name": "telegramChatId",
+              "type": "string",
+              "value": "={{ $json.telegramChatId }}"
+            },
+            {
+              "id": "30deb7dc-deaa-437c-bb63-80bbf4fcaadc",
+              "name": "dedupeMinutes",
+              "type": "number",
+              "value": "={{ $json.dedupeMinutes }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2251c77c-30de-4483-869a-46c9663bb4ae",
+      "name": "Normalize error details",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "workflow_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.workflow_id }}"
+            },
+            {
+              "keyName": "error_node",
+              "condition": "eq",
+              "keyValue": "={{ $json.error_node }}"
+            },
+            {
+              "keyName": "error_message",
+              "condition": "eq",
+              "keyValue": "={{ $json.error_message }}"
+            },
+            {
+              "keyName": "alerted",
+              "condition": "isTrue"
+            },
+            {
+              "keyName": "occurred_at",
+              "condition": "gt",
+              "keyValue": "={{ $now.minus({ minutes: $json.dedupeMinutes }).toISO() }}"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1
+      },
+      "id": "b71ec8b4-44fa-4af9-bbd8-b622358e23e9",
+      "name": "Find same error in dedupe window",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        300
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "d0c01abb-b552-42ee-8a01-6b5158aa8dc0",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d82ae9fd-4735-43c5-94f2-4a71411c6a21",
+      "name": "Already alerted recently?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "occurred_at": "={{ $(\"Normalize error details\").item.json.occurred_at }}",
+            "workflow_id": "={{ $(\"Normalize error details\").item.json.workflow_id }}",
+            "workflow_name": "={{ $(\"Normalize error details\").item.json.workflow_name }}",
+            "error_node": "={{ $(\"Normalize error details\").item.json.error_node }}",
+            "error_message": "={{ $(\"Normalize error details\").item.json.error_message }}",
+            "execution_url": "={{ $(\"Normalize error details\").item.json.execution_url }}",
+            "alerted": false
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "occurred_at",
+              "displayName": "occurred_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "workflow_id",
+              "displayName": "workflow_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "workflow_name",
+              "displayName": "workflow_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "error_node",
+              "displayName": "error_node",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "error_message",
+              "displayName": "error_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "execution_url",
+              "displayName": "execution_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "alerted",
+              "displayName": "alerted",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bcd8a39e-9261-4a54-9347-b702693de72e",
+      "name": "Log repeat (muted)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $(\"Normalize error details\").item.json.telegramChatId }}",
+        "text": "=🚨 <b>Workflow failed</b>\n\n⚙️ {{ $(\"Normalize error details\").item.json.workflow_name }}\n🧩 Node: {{ $(\"Normalize error details\").item.json.error_node }}\n💬 {{ $(\"Normalize error details\").item.json.error_message }}\n\n🔗 {{ $(\"Normalize error details\").item.json.execution_url }}\n\n<i>Same error is muted for {{ $(\"Normalize error details\").item.json.dedupeMinutes }} min.</i>",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "37b11680-c81f-491e-832f-f4e7b3825380",
+      "name": "Send Telegram alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1320,
+        420
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "occurred_at": "={{ $(\"Normalize error details\").item.json.occurred_at }}",
+            "workflow_id": "={{ $(\"Normalize error details\").item.json.workflow_id }}",
+            "workflow_name": "={{ $(\"Normalize error details\").item.json.workflow_name }}",
+            "error_node": "={{ $(\"Normalize error details\").item.json.error_node }}",
+            "error_message": "={{ $(\"Normalize error details\").item.json.error_message }}",
+            "execution_url": "={{ $(\"Normalize error details\").item.json.execution_url }}",
+            "alerted": true
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "occurred_at",
+              "displayName": "occurred_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "workflow_id",
+              "displayName": "workflow_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "workflow_name",
+              "displayName": "workflow_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "error_node",
+              "displayName": "error_node",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "error_message",
+              "displayName": "error_message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "execution_url",
+              "displayName": "execution_url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "alerted",
+              "displayName": "alerted",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b0fe12b2-1c2f-4b48-b3e6-1e4c78e01592",
+      "name": "Log error (alert sent)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1540,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "a74bab32-de5b-49e5-8876-5a8fb09cb992",
+      "name": "Every Monday at 09:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        760
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "930f15fc-0dff-4b39-b3cc-1ab47f0f34d2",
+              "name": "telegramChatId",
+              "type": "string",
+              "value": "YOUR_TELEGRAM_CHAT_ID"
+            },
+            {
+              "id": "5a037413-b774-4fde-b5cb-acead2da9e88",
+              "name": "digestDays",
+              "type": "number",
+              "value": 7
+            },
+            {
+              "id": "bb0eff51-8c2e-451b-bdeb-0f53a1b6ca31",
+              "name": "keepLogDays",
+              "type": "number",
+              "value": 30
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1bba93f-62c3-44c1-ad72-11ee523a193c",
+      "name": "Digest settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        220,
+        760
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "occurred_at",
+              "condition": "gt",
+              "keyValue": "={{ $now.minus({ days: $json.digestDays }).toISO() }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "id": "14e98fa5-67d5-49f5-b36c-627d9ddc61c6",
+      "name": "Get errors from the period",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "aggregation": "count",
+              "field": "id"
+            }
+          ]
+        },
+        "fieldsToSplitBy": "workflow_name",
+        "options": {}
+      },
+      "id": "9b339949-5541-449e-ae29-74d0aed555a1",
+      "name": "Count errors per workflow",
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a5517437-a58a-405d-86be-9f61bd29f2bd",
+              "name": "text",
+              "type": "string",
+              "value": "=📊 <b>Weekly error digest</b>\n\n{{ $input.all().map(i => \"• \" + i.json.workflow_name + \" — \" + i.json.count_id).join(\"\\n\") }}\n\nTotal: {{ $input.all().reduce((s, i) => s + i.json.count_id, 0) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4d100ef4-4bb5-41e1-bc12-66727c0293c6",
+      "name": "Build digest text",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        880,
+        680
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $(\"Digest settings\").first().json.telegramChatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "2d1e8300-6222-4838-b0e0-c5dab6110e23",
+      "name": "Send weekly digest",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1100,
+        680
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "occurred_at",
+              "condition": "lt",
+              "keyValue": "={{ $now.minus({ days: $json.keepLogDays }).toISO() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "30272e77-5a4c-45bf-9b48-bec28da3ab0e",
+      "name": "Delete log entries older than keep period",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        860
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 🛟 Error monitor with muted repeats and weekly digest\nFor freelancers and small teams running several n8n workflows who want one clear alert per problem instead of a flood.\n\n### How it works\n1. Every workflow that uses this one as its Error workflow sends failures here.\n2. The error is reduced to workflow, failed node, message and execution link.\n3. If the same error was already alerted within the dedupe window (60 min), it is only logged. Otherwise a Telegram alert goes out and the error is logged.\n4. Every Monday a digest counts errors per workflow for the last 7 days. No errors, no message.\n5. Log entries older than 30 days are deleted.\n\n### Setup\n- Create a Data table with columns occurred_at (date), workflow_id, workflow_name, error_node, error_message, execution_url, alerted (boolean). Select it in the five Data table nodes.\n- Connect a Telegram bot and enter your chat ID in **Alert settings** and **Digest settings**.\n- Run **Test with sample error** twice: the first run alerts, the second is muted.\n- Publish, then in each workflow set *Settings → Error workflow* to this one.\n\n### Customization\n- Change the dedupe window, digest period and log retention in the two settings nodes.\n- Replace the Telegram nodes with Slack or email.\n\nn8n runs error workflows only for production executions. If Telegram fails, the error is still logged.",
+        "height": 860,
+        "width": 520,
+        "color": 1
+      },
+      "id": "c18dfd8b-9273-4a9a-806c-1520f8332121",
+      "name": "Sticky Note 6e44d8",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -600,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 🚨 Catch and normalize\nReal failures arrive from the Error Trigger; the manual trigger feeds a sample. Failures before any node ran are labelled Trigger.",
+        "height": 440,
+        "width": 840,
+        "color": 7
+      },
+      "id": "d19be090-0029-4215-b325-fd433a971762",
+      "name": "Sticky Note e758a3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 🔕 Alert once, log always\nSame workflow, node and message inside the dedupe window: logged only. Otherwise alert, then log.",
+        "height": 440,
+        "width": 900,
+        "color": 7
+      },
+      "id": "d6ea756e-7b3e-4a99-8ae3-8713fa34a241",
+      "name": "Sticky Note 0ecd8a",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 📊 Weekly digest and clean-up\nCounts errors per workflow for the period and removes old log entries.",
+        "height": 400,
+        "width": 1340,
+        "color": 7
+      },
+      "id": "57de3d99-c606-4967-99c1-939b68c70b82",
+      "name": "Sticky Note 714010",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        600
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When any linked workflow fails": {
+      "main": [
+        [
+          {
+            "node": "Alert settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test with sample error": {
+      "main": [
+        [
+          {
+            "node": "Sample error payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample error payload": {
+      "main": [
+        [
+          {
+            "node": "Alert settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert settings": {
+      "main": [
+        [
+          {
+            "node": "Normalize error details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize error details": {
+      "main": [
+        [
+          {
+            "node": "Find same error in dedupe window",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find same error in dedupe window": {
+      "main": [
+        [
+          {
+            "node": "Already alerted recently?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already alerted recently?": {
+      "main": [
+        [
+          {
+            "node": "Log repeat (muted)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Telegram alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Telegram alert": {
+      "main": [
+        [
+          {
+            "node": "Log error (alert sent)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every Monday at 09:00": {
+      "main": [
+        [
+          {
+            "node": "Digest settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Digest settings": {
+      "main": [
+        [
+          {
+            "node": "Get errors from the period",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Delete log entries older than keep period",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get errors from the period": {
+      "main": [
+        [
+          {
+            "node": "Count errors per workflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Count errors per workflow": {
+      "main": [
+        [
+          {
+            "node": "Build digest text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build digest text": {
+      "main": [
+        [
+          {
+            "node": "Send weekly digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -1,0 +1,1459 @@
+{
+  "name": "Turn multilingual Tally briefs into approved pre-call summaries with Gemini, Gmail and Cal.com",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "multilingual-brief",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "dc212232-7b54-4305-a87f-a250afa3daa5",
+      "name": "Receive Tally brief",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        224,
+        304
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "335ed0fa-a7c7-4436-a653-b71813378143",
+      "name": "Test with sample brief",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\"body\": {\"eventType\": \"FORM_RESPONSE\", \"data\": {\"submissionId\": \"demo-0001\", \"formName\": \"Brief\", \"createdAt\": \"2026-12-08T09:30:00.000Z\", \"fields\": [{\"key\": \"h_lang\", \"label\": \"lang\", \"type\": \"HIDDEN_FIELDS\", \"value\": \"pl\"}, {\"key\": \"q_name\", \"label\": \"Imię\", \"type\": \"INPUT_TEXT\", \"value\": \"Anna Testowa\"}, {\"key\": \"q_email\", \"label\": \"Email\", \"type\": \"INPUT_EMAIL\", \"value\": \"Anna@Example.com \"}, {\"key\": \"q_company\", \"label\": \"Firma\", \"type\": \"INPUT_TEXT\", \"value\": \"Przykładowa Pracownia\"}, {\"key\": \"q_industry\", \"label\": \"Branża\", \"type\": \"DROPDOWN\", \"value\": [\"opt-2\"], \"options\": [{\"id\": \"opt-1\", \"text\": \"Handel\"}, {\"id\": \"opt-2\", \"text\": \"Usługi\"}]}, {\"key\": \"q_task\", \"label\": \"Co chcesz zautomatyzować?\", \"type\": \"TEXTAREA\", \"value\": \"Zapytania z formularza trafiają do skrzynki i giną. Chcę je zbierać w jednym miejscu i szybciej odpowiadać.\"}, {\"key\": \"q_tools\", \"label\": \"Z jakich narzędzi korzystasz?\", \"type\": \"CHECKBOXES\", \"value\": [\"t1\", \"t3\"], \"options\": [{\"id\": \"t1\", \"text\": \"Gmail\"}, {\"id\": \"t2\", \"text\": \"Excel\"}, {\"id\": \"t3\", \"text\": \"Google Calendar\"}]}, {\"key\": \"q_consent\", \"label\": \"Zgoda na przetwarzanie danych\", \"type\": \"CHECKBOXES\", \"value\": [\"c1\"], \"options\": [{\"id\": \"c1\", \"text\": \"Wyrażam zgodę\"}]}]}}}"
+      },
+      "id": "eadbafed-b017-425d-a714-c039726f86a7",
+      "name": "Sample Tally payload",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "629ac669-64b8-4682-8aa1-2b32a6fb4fa1",
+              "name": "ownerEmail",
+              "type": "string",
+              "value": "you@example.com"
+            },
+            {
+              "id": "3f1fe400-6914-4721-a3d0-e39443cf4331",
+              "name": "bookingLink",
+              "type": "string",
+              "value": "https://cal.com/your-name/intro-call"
+            },
+            {
+              "id": "2586ef47-5e9a-4ca4-a064-b85b98e80ceb",
+              "name": "signature",
+              "type": "string",
+              "value": "Your Studio"
+            },
+            {
+              "id": "c1a80c4c-837e-491f-a820-19171057a009",
+              "name": "summaryLanguage",
+              "type": "string",
+              "value": "English"
+            },
+            {
+              "id": "e1d07c2d-ef6e-448d-a85d-794f425df93c",
+              "name": "defaultLang",
+              "type": "string",
+              "value": "en"
+            },
+            {
+              "id": "7cfde146-9880-4038-95b6-841fa01a5c09",
+              "name": "labels",
+              "type": "object",
+              "value": "={{ { \"uk\": { \"name\": \"Ім’я\", \"email\": \"Email\", \"company\": \"Компанія\", \"industry\": \"Галузь\", \"main_task\": \"Що хочете автоматизувати\", \"tools\": \"Якими інструментами\", \"consent\": \"Згода\" }, \"en\": { \"name\": \"Name\", \"email\": \"Email\", \"company\": \"Company\", \"industry\": \"Industry\", \"main_task\": \"What would you like to automate\", \"tools\": \"Which tools\", \"consent\": \"Consent\" }, \"pl\": { \"name\": \"Imię\", \"email\": \"Email\", \"company\": \"Firma\", \"industry\": \"Branża\", \"main_task\": \"Co chcesz zautomatyzować\", \"tools\": \"Z jakich narzędzi\", \"consent\": \"Zgoda\" } } }}"
+            },
+            {
+              "id": "8f7e88fc-56db-4838-8bc4-5ee7edbb843d",
+              "name": "replies",
+              "type": "object",
+              "value": "={{ { \"uk\": { \"subject\": \"Дякуємо за бриф — оберіть час дзвінка\", \"greeting\": \"Вітаю\", \"intro\": \"Дякуємо! Ми переглянули ваш бриф. Оберіть зручний час для короткого дзвінка:\" }, \"en\": { \"subject\": \"Thanks for your brief — pick a call time\", \"greeting\": \"Hi\", \"intro\": \"Thank you! We have reviewed your brief. Please pick a time for a short call:\" }, \"pl\": { \"subject\": \"Dziękujemy za brief — wybierz termin rozmowy\", \"greeting\": \"Dzień dobry\", \"intro\": \"Dziękujemy! Przejrzeliśmy Twój brief. Wybierz dogodny termin krótkiej rozmowy:\" } } }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "18da3070-cd43-44fa-830a-1b3951088c05",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        448,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": true,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "365b1314-98c8-44b6-9262-0520a49b3c79",
+              "name": "lang",
+              "type": "string",
+              "value": "={{ $json.labels[($json.body.data.fields.find(f => f.label === \"lang\")?.value || $json.defaultLang).toLowerCase()] ? ($json.body.data.fields.find(f => f.label === \"lang\")?.value || $json.defaultLang).toLowerCase() : $json.defaultLang }}"
+            },
+            {
+              "id": "79e63285-abd1-440a-ac78-7415dde4be81",
+              "name": "questions",
+              "type": "object",
+              "value": "={{ $json.labels[($json.body.data.fields.find(f => f.label === \"lang\")?.value || $json.defaultLang).toLowerCase()] ?? $json.labels[$json.defaultLang] }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "46b8a124-6f0a-4efe-bd50-a4ec75097fe7",
+      "name": "Detect form language",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        672,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c11ac075-eae0-410b-aad8-076bec25d749",
+              "name": "submission_id",
+              "type": "string",
+              "value": "={{ $json.body.data.submissionId ?? $json.body.data.responseId ?? $execution.id }}"
+            },
+            {
+              "id": "515b3366-a0f2-4f9d-829c-0e503f35c172",
+              "name": "submitted_at",
+              "type": "string",
+              "value": "={{ $json.body.data.createdAt ?? $now.toISO() }}"
+            },
+            {
+              "id": "be6ab4c7-ea2b-4f3d-959a-5f1979640ef3",
+              "name": "lang",
+              "type": "string",
+              "value": "={{ $json.lang }}"
+            },
+            {
+              "id": "a16c7a54-bb6a-4549-88ad-cbb9b42073d9",
+              "name": "name",
+              "type": "string",
+              "value": "={{ (f => f ? [].concat(f.value ?? []).map(v => ((f.options || []).find(o => o.id === v) || {}).text ?? v).join(\", \") : \"\")($json.body.data.fields.find(x => (x.label || \"\").trim().toLowerCase().startsWith(($json.questions.name || \"#\").toLowerCase()))) }}"
+            },
+            {
+              "id": "5af4f0a5-791d-458f-a17c-f888829206f3",
+              "name": "email",
+              "type": "string",
+              "value": "={{ (f => f ? [].concat(f.value ?? []).map(v => ((f.options || []).find(o => o.id === v) || {}).text ?? v).join(\", \") : \"\")($json.body.data.fields.find(x => (x.label || \"\").trim().toLowerCase().startsWith(($json.questions.email || \"#\").toLowerCase()))).trim().toLowerCase() }}"
+            },
+            {
+              "id": "25c673cb-a61b-43bc-b931-84e06728a528",
+              "name": "company",
+              "type": "string",
+              "value": "={{ (f => f ? [].concat(f.value ?? []).map(v => ((f.options || []).find(o => o.id === v) || {}).text ?? v).join(\", \") : \"\")($json.body.data.fields.find(x => (x.label || \"\").trim().toLowerCase().startsWith(($json.questions.company || \"#\").toLowerCase()))) }}"
+            },
+            {
+              "id": "b1a5e91c-c622-454d-ac36-37971fccc91e",
+              "name": "industry",
+              "type": "string",
+              "value": "={{ (f => f ? [].concat(f.value ?? []).map(v => ((f.options || []).find(o => o.id === v) || {}).text ?? v).join(\", \") : \"\")($json.body.data.fields.find(x => (x.label || \"\").trim().toLowerCase().startsWith(($json.questions.industry || \"#\").toLowerCase()))) }}"
+            },
+            {
+              "id": "5d807584-7cfa-4b22-85ef-ba25ff905601",
+              "name": "main_task",
+              "type": "string",
+              "value": "={{ (f => f ? [].concat(f.value ?? []).map(v => ((f.options || []).find(o => o.id === v) || {}).text ?? v).join(\", \") : \"\")($json.body.data.fields.find(x => (x.label || \"\").trim().toLowerCase().startsWith(($json.questions.main_task || \"#\").toLowerCase()))) }}"
+            },
+            {
+              "id": "0235648c-7b6d-4f0f-b063-84f9f4a2eaa2",
+              "name": "tools",
+              "type": "string",
+              "value": "={{ (f => f ? [].concat(f.value ?? []).map(v => ((f.options || []).find(o => o.id === v) || {}).text ?? v).join(\", \") : \"\")($json.body.data.fields.find(x => (x.label || \"\").trim().toLowerCase().startsWith(($json.questions.tools || \"#\").toLowerCase()))) }}"
+            },
+            {
+              "id": "a552219d-933c-49b3-b73a-a07807291fa6",
+              "name": "consent",
+              "type": "boolean",
+              "value": "={{ (f => !!f && (Array.isArray(f.value) ? f.value.length > 0 : f.value === true))($json.body.data.fields.find(x => (x.label || \"\").trim().toLowerCase().startsWith(($json.questions.consent || \"#\").toLowerCase()))) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f0ae667b-c4ae-4fcb-a79d-1c80ec6d2f62",
+      "name": "Normalize answers",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "e5feb386-76ed-430b-aa13-6f6773e20e32",
+              "leftValue": "={{ $json.consent }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "d84c5ffe-b011-4a74-801b-b8e4b90ece7d",
+              "leftValue": "={{ $json.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "aec33934-6459-42f4-bb30-5b6bf3284940",
+      "name": "Consent and email present?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1120,
+        208
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "367afaa3-31c6-428d-8e9f-0b329c436c1d",
+      "name": "Skip: no consent or no email",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "email",
+              "condition": "eq",
+              "keyValue": "={{ $json.email }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "submission_id": "={{ $json.submission_id }}",
+            "submitted_at": "={{ $json.submitted_at }}",
+            "lang": "={{ $json.lang }}",
+            "name": "={{ $json.name }}",
+            "email": "={{ $json.email }}",
+            "company": "={{ $json.company }}",
+            "industry": "={{ $json.industry }}",
+            "main_task": "={{ $json.main_task }}",
+            "tools": "={{ $json.tools }}",
+            "consent": "={{ $json.consent }}",
+            "status": "new",
+            "ai_summary": "",
+            "call_time": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "submission_id",
+              "displayName": "submission_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "submitted_at",
+              "displayName": "submitted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lang",
+              "displayName": "lang",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "industry",
+              "displayName": "industry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "main_task",
+              "displayName": "main_task",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tools",
+              "displayName": "tools",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "consent",
+              "displayName": "consent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ai_summary",
+              "displayName": "ai_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "call_time",
+              "displayName": "call_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cfed83c6-7e19-4db8-b998-be80049415db",
+      "name": "Save brief (upsert by email)",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1344,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You prepare a short pre-call briefing for a consultant. Use ONLY the facts in the brief below. If something is missing, write \"not stated\". Do not invent numbers. Answer in {{ $(\"Settings\").item.json.summaryLanguage }}.\n\nBrief (original language: {{ $(\"Normalize answers\").item.json.lang }}):\n- Name: {{ $(\"Normalize answers\").item.json.name }}\n- Company: {{ $(\"Normalize answers\").item.json.company }}\n- Industry: {{ $(\"Normalize answers\").item.json.industry }}\n- What they want to automate: {{ $(\"Normalize answers\").item.json.main_task }}\n- Tools they use: {{ $(\"Normalize answers\").item.json.tools }}\n\nReturn plain text with three short sections:\n1. Summary (2 sentences)\n2. Possible automation opportunities (max 3 bullets)\n3. Questions to ask on the call (3 bullets)",
+        "batching": {}
+      },
+      "id": "31990008-fa58-4952-80a3-29dda2d7b9a4",
+      "name": "Draft pre-call summary",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1568,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3-flash-preview",
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "93ce352f-d7b6-4e3a-bd57-8244c5887b28",
+      "name": "Gemini model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        1648,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendAndWait",
+        "sendTo": "={{ $(\"Settings\").item.json.ownerEmail }}",
+        "subject": "=New brief from {{ $(\"Normalize answers\").item.json.name }} ({{ $(\"Normalize answers\").item.json.lang.toUpperCase() }}) — approve?",
+        "message": "=New brief received.\n\nCompany: {{ $(\"Normalize answers\").item.json.company }}\nEmail: {{ $(\"Normalize answers\").item.json.email }}\n\nAI pre-call summary:\n{{ $json.text }}\n\nApprove to send the client your booking link in their language. Decline to keep the brief for manual review.",
+        "responseType": "approval",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "Approve and send booking link",
+            "disapproveLabel": "Needs manual review"
+          }
+        },
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "limitType": "afterTimeInterval",
+              "resumeAmount": 2,
+              "resumeUnit": "days"
+            }
+          },
+          "appendAttribution": false
+        }
+      },
+      "id": "3ea2e1aa-3c87-41ed-b943-3638675eeb6a",
+      "name": "Ask owner to approve summary",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1920,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "4db36311-d80d-4d3c-a5d1-052dbf32eea6",
+              "leftValue": "={{ $json.data?.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2e433add-b153-49e1-b375-18ce48d6f5ac",
+      "name": "Owner approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2144,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "email",
+              "condition": "eq",
+              "keyValue": "={{ $(\"Normalize answers\").item.json.email }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "ready_for_call",
+            "ai_summary": "={{ $(\"Draft pre-call summary\").item.json.text }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "submission_id",
+              "displayName": "submission_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "submitted_at",
+              "displayName": "submitted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lang",
+              "displayName": "lang",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "industry",
+              "displayName": "industry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "main_task",
+              "displayName": "main_task",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tools",
+              "displayName": "tools",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "consent",
+              "displayName": "consent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ai_summary",
+              "displayName": "ai_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "call_time",
+              "displayName": "call_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5062e6bb-9046-471c-b08a-cecb699fd409",
+      "name": "Mark brief ready for call",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2368,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $(\"Normalize answers\").item.json.email }}",
+        "subject": "={{ $(\"Settings\").item.json.replies[$(\"Normalize answers\").item.json.lang].subject }}",
+        "emailType": "text",
+        "message": "={{ $(\"Settings\").item.json.replies[$(\"Normalize answers\").item.json.lang].greeting }} {{ $(\"Normalize answers\").item.json.name }},\n\n{{ $(\"Settings\").item.json.replies[$(\"Normalize answers\").item.json.lang].intro }}\n{{ $(\"Settings\").item.json.bookingLink }}\n\n{{ $(\"Settings\").item.json.signature }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "9f6c4c8d-f903-4452-a1fe-6c9bf8a3dae5",
+      "name": "Send booking link in client language",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2592,
+        16
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "email",
+              "condition": "eq",
+              "keyValue": "={{ $(\"Normalize answers\").item.json.email }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "needs_review",
+            "ai_summary": "={{ $(\"Draft pre-call summary\").item.json.text }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "submission_id",
+              "displayName": "submission_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "submitted_at",
+              "displayName": "submitted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lang",
+              "displayName": "lang",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "industry",
+              "displayName": "industry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "main_task",
+              "displayName": "main_task",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tools",
+              "displayName": "tools",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "consent",
+              "displayName": "consent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ai_summary",
+              "displayName": "ai_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "call_time",
+              "displayName": "call_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "51e30b47-2a8e-4c99-9517-e83487f1e8d3",
+      "name": "Mark brief for manual review",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2368,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "events": [
+          "BOOKING_CREATED"
+        ],
+        "options": {}
+      },
+      "id": "97449583-47b3-4708-b1eb-9cd66057aa6c",
+      "name": "Cal.com booking created",
+      "type": "n8n-nodes-base.calTrigger",
+      "typeVersion": 3,
+      "position": [
+        0,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f4b3bca2-503f-4631-bada-683cf16b9a20",
+              "name": "email",
+              "type": "string",
+              "value": "={{ ($json.payload?.attendees?.[0]?.email ?? $json.attendees?.[0]?.email ?? \"\").trim().toLowerCase() }}"
+            },
+            {
+              "id": "7218590e-714b-46d0-ac26-8add4440e286",
+              "name": "call_time",
+              "type": "string",
+              "value": "={{ $json.payload?.startTime ?? $json.startTime ?? \"\" }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "561c220e-9901-40cd-b6bb-edf9a1b8990a",
+      "name": "Extract attendee email and time",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "email",
+              "condition": "eq",
+              "keyValue": "={{ $json.email }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "status": "call_booked",
+            "call_time": "={{ $json.call_time }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "submission_id",
+              "displayName": "submission_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "submitted_at",
+              "displayName": "submitted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lang",
+              "displayName": "lang",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "industry",
+              "displayName": "industry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "main_task",
+              "displayName": "main_task",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tools",
+              "displayName": "tools",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "consent",
+              "displayName": "consent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "boolean",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ai_summary",
+              "displayName": "ai_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "call_time",
+              "displayName": "call_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e7d7448e-b7a9-451d-820a-3cea61b20007",
+      "name": "Link booking to brief by email",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 3,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "e503618f-5d8a-4e5c-956f-9ccfc2590e36",
+      "name": "Every day at 03:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        752
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "28774f9f-189d-4c6d-a3cf-429571cbf29f",
+              "name": "retentionDays",
+              "type": "number",
+              "value": 90
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "19124975-bd9d-4b7c-ac86-3465594e8745",
+      "name": "Retention settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        752
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "submitted_at",
+              "condition": "lt",
+              "keyValue": "={{ $now.minus({ days: $json.retentionDays }).toISO() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6949169f-6c66-4930-8dd6-9a46e2d1e0f7",
+      "name": "Delete briefs older than retention period",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        752
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 🌍 Multilingual brief → approved pre-call summary\nFor consultants and small agencies that collect project briefs in more than one language. Each brief is stored once per client, summarised by AI, and reaches the client only after you approve it.\n\n### How it works\n1. Tally posts each submission to the webhook. A hidden `lang` field tells the workflow which language was used.\n2. Answers are mapped to stable keys (name, email, company…) using the question labels in **Settings**.\n3. Briefs without consent or email are skipped. Others are upserted by email in a Data table.\n4. Gemini drafts a pre-call summary. You approve or decline it from a Gmail message.\n5. Approved: the client gets your booking link in their language. Declined or no answer in 2 days: status `needs_review`.\n6. A Cal.com booking with the same email marks the brief `call_booked`. A daily run deletes old briefs.\n\n### Setup\n- Create a Data table with columns submission_id, submitted_at (date), lang, name, email, company, industry, main_task, tools, consent (boolean), status, ai_summary, call_time. Select it in the four Data table nodes.\n- Connect Gmail, Google Gemini and Cal.com.\n- Fill in **Settings**: your email, booking link, signature, question labels and reply texts.\n- In Tally, add a hidden field `lang` and point the form webhook to the production URL of **Receive Tally brief**.\n- Run **Test with sample brief**.\n\n### Customization\n- Add a language with one block in `labels` and `replies`.\n- Swap Gemini for another chat model. Change the retention period in **Retention settings**.\n\nIf a step after saving fails, the brief stays saved with status `new`. Set an error workflow to get alerts.",
+        "height": 900,
+        "width": 520,
+        "color": 1
+      },
+      "id": "c979ab08-e064-46aa-ad25-b3f921762640",
+      "name": "Sticky Note f77f87",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 📥 Intake and language mapping\nDetects the form language and maps answers to stable keys. Labels match by start of text, case-insensitive.",
+        "height": 460,
+        "width": 1140,
+        "color": 7
+      },
+      "id": "200aee9c-9957-4524-a761-d82f5046f73f",
+      "name": "Sticky Note e656ec",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 🔒 Consent and storage\nNo consent or no email: nothing is stored. Otherwise one row per email, updated on resubmission.",
+        "height": 460,
+        "width": 440,
+        "color": 7
+      },
+      "id": "9fc92621-3068-41df-9f0d-4c61f2e0c0ce",
+      "name": "Sticky Note 2e0f0c",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1090,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 🤖 AI summary and approval\nGemini summarises only facts from the brief. Nothing reaches the client until you approve; no answer in 2 days counts as decline.",
+        "height": 560,
+        "width": 1300,
+        "color": 7
+      },
+      "id": "667cd93c-6016-4284-b20d-f51ad6bf9ada",
+      "name": "Sticky Note 02a94d",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 📅 Booking match\nA Cal.com booking with the same email marks the brief `call_booked` and stores the call time.",
+        "height": 230,
+        "width": 760,
+        "color": 7
+      },
+      "id": "2c3113a0-d758-4fd7-96e8-2da5c2b517c3",
+      "name": "Sticky Note 3ca543",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        430
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 🧹 Data retention\nDeletes briefs older than the number of days in **Retention settings**.",
+        "height": 230,
+        "width": 760,
+        "color": 7
+      },
+      "id": "65403bec-1e9a-4f0b-bc1a-cae15bc6e415",
+      "name": "Sticky Note 236555",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        680
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Receive Tally brief": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test with sample brief": {
+      "main": [
+        [
+          {
+            "node": "Sample Tally payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample Tally payload": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Detect form language",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detect form language": {
+      "main": [
+        [
+          {
+            "node": "Normalize answers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize answers": {
+      "main": [
+        [
+          {
+            "node": "Consent and email present?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consent and email present?": {
+      "main": [
+        [
+          {
+            "node": "Save brief (upsert by email)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip: no consent or no email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save brief (upsert by email)": {
+      "main": [
+        [
+          {
+            "node": "Draft pre-call summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft pre-call summary": {
+      "main": [
+        [
+          {
+            "node": "Ask owner to approve summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask owner to approve summary": {
+      "main": [
+        [
+          {
+            "node": "Owner approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Owner approved?": {
+      "main": [
+        [
+          {
+            "node": "Mark brief ready for call",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark brief for manual review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark brief ready for call": {
+      "main": [
+        [
+          {
+            "node": "Send booking link in client language",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cal.com booking created": {
+      "main": [
+        [
+          {
+            "node": "Extract attendee email and time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract attendee email and time": {
+      "main": [
+        [
+          {
+            "node": "Link booking to brief by email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every day at 03:00": {
+      "main": [
+        [
+          {
+            "node": "Retention settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retention settings": {
+      "main": [
+        [
+          {
+            "node": "Delete briefs older than retention period",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Draft pre-call summary",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
