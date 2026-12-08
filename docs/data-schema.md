@@ -1,28 +1,29 @@
-# Data Table `client_briefs`
+# Data tables
 
-All columns are strings unless noted.
+All columns are strings unless noted. Create the columns with these exact names.
+
+## Briefs (workflow 01)
 
 | Column | Type | Filled by |
 | --- | --- | --- |
-| submitted_at | dateTime | Tally |
-| response_id | string | Tally |
-| industry | string | Tally |
-| excluded | boolean | Tally (industry outside focus) |
-| name, email, company, website | string | Tally |
-| team_size, lead_handler, lead_sources, lead_volume | string | Tally |
-| goals, systems, other_crm | string | Tally |
-| task_description, process_steps, data_storage | string | Tally |
-| interest_solutions, interest_package, timeline | string | Tally |
-| contact_language, response_format | string | Tally |
-| call_channel, call_contact, call_time | string | Tally |
-| referral | string | Tally |
+| submission_id | string | Tally |
+| submitted_at | date | Tally |
+| lang | string | Tally hidden field (`uk` / `en` / `pl`) |
+| name, email, company, industry | string | Tally |
+| main_task, tools | string | Tally |
 | consent | boolean | Tally |
-| lang, page, format, package, readiness | string | Tally hidden fields |
-| utm_source, utm_medium, utm_campaign, utm_content | string | Tally hidden fields |
-| raw_json | string | Tally (full payload) |
-| booking_start | dateTime | Cal.com |
-| booking_status | string | Cal.com (`заброньовано` / `перенесено` / `скасовано`: booked / rescheduled / cancelled; edit `map` in Normalize Booking to change) |
-| booking_meet_url | string | Cal.com |
-| booking_uid | string | Cal.com |
+| status | string | Workflow: `new` → `ready_for_call` / `needs_review` → `call_booked` |
+| ai_summary | string | Google Gemini |
+| call_time | string | Cal.com |
 
-The Google Sheet uses the same names as column headers in row 1. Columns are auto-mapped by name.
+Records are matched by `email`, so a second brief or a booking from the same client updates the same row.
+
+## Error log (workflow 02)
+
+| Column | Type |
+| --- | --- |
+| occurred_at | date |
+| workflow_id, workflow_name | string |
+| error_node, error_message | string |
+| execution_url | string |
+| alerted | boolean |
